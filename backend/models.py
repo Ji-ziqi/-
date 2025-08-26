@@ -1,29 +1,58 @@
-# backend/models.py
-from sqlalchemy import Column, Integer, String, Float, DateTime
-from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
+import enum
+from sqlalchemy import Column, String, Integer, DateTime, Text, ForeignKey, Float
+from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
 
 
+class TaskStatus(str, enum.Enum):
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 class SubtitleFile(Base):
     __tablename__ = "subtitle_files"
+    __table_args__ = {'extend_existing': True}
 
     id = Column(Integer, primary_key=True, index=True)
-    filename = Column(String, index=True)  # 文件名
-    file_path = Column(String)  # 文件保存路径
-    file_size = Column(Float)  # 文件大小（字节）
-    uploaded_at = Column(DateTime, default=datetime.now)  # 上传时间（关键：字段名与实例化参数一致）
-    # 注意：若模型中此处为uploaded_at，则实例化时也需用uploaded_at
+    filename = Column(String, index=True)
+    # 移除 unique=True 约束，或改为与task_id组合唯一
+    file_path = Column(String, index=True)  # 移除了 unique=True
+    file_size = Column(Float)
+    original_content = Column(Text, nullable=True)
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    task_id = Column(String, index=True, nullable=True)  # 新增：关联到具体任务
 
 
 class TranslationResult(Base):
     __tablename__ = "translation_results"
+    __table_args__ = {'extend_existing': True}
 
     id = Column(Integer, primary_key=True, index=True)
-    subtitle_file_id = Column(Integer)  # 关联的字幕文件ID
-    original_text = Column(String)  # 原文
-    translated_text = Column(String)  # 译文
-    model_used = Column(String)  # 使用的模型
-    processing_time = Column(Float)  # 处理时间（秒）
-    created_at = Column(DateTime, default=datetime.now)  # 创建时间
+    subtitle_file_id = Column(Integer, ForeignKey("subtitle_files.id"))
+    original_text = Column(Text)
+    translated_text = Column(Text)
+    model_used = Column(String)
+    processing_time = Column(Float)
+    timestamp = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class TranslationTask(Base):
+    __tablename__ = "translation_tasks"
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(Integer, primary_key=True, index=True)
+    task_id = Column(String, unique=True, index=True, nullable=False)
+    status = Column(String, default=TaskStatus.PENDING.value)
+    progress = Column(Integer, default=0)
+    result_id = Column(Integer, ForeignKey("subtitle_files.id"))
+    filename = Column(String, nullable=True)
+    file_size = Column(Float, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    error_message = Column(Text, nullable=True)
+

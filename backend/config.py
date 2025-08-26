@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # DeepSeek API配置
-    DEEPSEEK_API_KEY: str = "your-api-key"
+    DEEPSEEK_API_KEY: str = "sk-a22b02bb87af4c3893992c0e8f3234b0"
     DEEPSEEK_MODEL: str = "deepseek-chat"
     DEEPSEEK_API_URL: str = "https://api.deepseek.com/v1/chat/completions"  # 字符串类型
 
